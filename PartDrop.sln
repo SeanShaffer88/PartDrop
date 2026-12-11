@@ -4,6 +4,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PartDrop", "src\PartDrop\PartDrop.csproj", "{AC2EA4BF-9546-40A7-B69E-AF55CF493A09}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PartDrop.SmokeTests", "tests\PartDrop.SmokeTests\PartDrop.SmokeTests.csproj", "{F749A06C-97D2-4F57-A45C-CA1F6FA0CDA7}"
+EndProject
 Global
     GlobalSection(SolutionConfigurationPlatforms) = preSolution
         Debug|Any CPU = Debug|Any CPU

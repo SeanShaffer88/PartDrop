@@ -1,0 +1,66 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # actions/checkout v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # actions/setup-dotnet v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Resolve version
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Expected a stable vX.Y.Z tag; got $env:GITHUB_REF_NAME" }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Restore, build, and run regression checks
+        shell: pwsh
+        run: |
+          dotnet restore PartDrop.sln
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build PartDrop.sln --configuration Release --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/PartDrop.SmokeTests/PartDrop.SmokeTests.csproj --configuration Release --no-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package Windows x64 app
+        shell: pwsh
+        run: |
+          $publish = Join-Path $env:RUNNER_TEMP 'PartDrop-publish'
+          New-Item -ItemType Directory -Force -Path $publish | Out-Null
+          dotnet publish src/PartDrop/PartDrop.csproj --configuration Release --runtime win-x64 --self-contained true --output $publish -p:Version=$env:VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item README.md $publish
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $archive = "dist/PartDrop-$env:VERSION-win-x64.zip"
+          Compress-Archive -Path (Join-Path $publish '*') -DestinationPath $archive -CompressionLevel Optimal
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path $archive -Leaf)" | Set-Content "$archive.sha256" -Encoding ascii
+          @(
+            "PartDrop $env:VERSION for Windows 11 x64.",
+            "Unzip the package and run PartDrop.exe.",
+            "The app reads .pptx files locally and never changes the source."
+          ) | Set-Content dist/release-notes.md -Encoding utf8
+
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $archive = "dist/PartDrop-$env:VERSION-win-x64.zip"
+          gh release create $env:GITHUB_REF_NAME $archive "$archive.sha256" --title "PartDrop $env:VERSION" --notes-file dist/release-notes.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

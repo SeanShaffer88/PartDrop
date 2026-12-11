@@ -23,6 +23,9 @@ From a terminal in this repository:
 
     dotnet build PartDrop.sln -c Release
     dotnet run --project src/PartDrop/PartDrop.csproj
+    dotnet run --project tests/PartDrop.SmokeTests/PartDrop.SmokeTests.csproj -c Release
+
+The dependency-free regression checks cover slide mapping, unreferenced media, external-target handling, byte-exact save and drag payloads, SHA-256 verification, source immutability, and macro rejection. A Windows CI workflow builds the app and runs these checks. A version tag builds a self-contained Windows x64 ZIP, computes its SHA-256, and publishes a GitHub release.
 
 ## Next formats
 
