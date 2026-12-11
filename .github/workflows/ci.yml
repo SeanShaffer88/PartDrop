@@ -28,4 +28,4 @@ jobs:
         run: dotnet build PartDrop.sln --configuration Release --no-restore
 
       - name: Run regression checks
-        run: dotnet run --project tests/PartDrop.SmokeTests/PartDrop.SmokeTests.csproj --configuration Release --no-build
+        run: dotnet run --project tests/PartDrop.SmokeTests/PartDrop.SmokeTests.csproj --configuration Release

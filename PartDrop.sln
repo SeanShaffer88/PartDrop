@@ -16,5 +16,9 @@ Global
         {AC2EA4BF-9546-40A7-B69E-AF55CF493A09}.Debug|Any CPU.Build.0 = Debug|Any CPU
         {AC2EA4BF-9546-40A7-B69E-AF55CF493A09}.Release|Any CPU.ActiveCfg = Release|Any CPU
         {AC2EA4BF-9546-40A7-B69E-AF55CF493A09}.Release|Any CPU.Build.0 = Release|Any CPU
-    EndGlobalSection
+            {F749A06C-97D2-4F57-A45C-CA1F6FA0CDA7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {F749A06C-97D2-4F57-A45C-CA1F6FA0CDA7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {F749A06C-97D2-4F57-A45C-CA1F6FA0CDA7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {F749A06C-97D2-4F57-A45C-CA1F6FA0CDA7}.Release|Any CPU.Build.0 = Release|Any CPU
+EndGlobalSection
 EndGlobal
