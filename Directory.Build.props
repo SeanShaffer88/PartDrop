@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Product>PartDrop</Product>
+    <Authors>Sean Shaffer</Authors>
+    <Company>Sean Shaffer</Company>
+    <Copyright>Copyright © 2026 Sean Shaffer</Copyright>
+    <Description>Inspect a PowerPoint and drag out one embedded image without changing the source.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/SeanShaffer88/PartDrop</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>
