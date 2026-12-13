@@ -27,6 +27,18 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Expected a stable vX.Y.Z tag; got $env:GITHUB_REF_NAME" }
           "VERSION=$version" >> $env:GITHUB_ENV
 
+      - name: Guard - tag matches project version and changelog
+        shell: pwsh
+        run: |
+          $props = Get-Content -Raw Directory.Build.props
+          $declared = ([regex]::Match($props, '<Version>([^<]+)</Version>')).Groups[1].Value
+          if ($declared -ne $env:VERSION) { throw "Tag v$env:VERSION does not match Directory.Build.props Version $declared" }
+          $changelog = Get-Content -Raw CHANGELOG.md
+          if ($changelog -notmatch "(?m)^## $([regex]::Escape($env:VERSION))$") { throw "CHANGELOG.md has no $env:VERSION section" }
+          $appinfo = Get-Content -Raw packaging/paf/PartDropPortable/App/AppInfo/appinfo.ini
+          if ($appinfo -notmatch "(?m)^DisplayVersion=$([regex]::Escape($env:VERSION))$") { throw "appinfo.ini DisplayVersion does not match $env:VERSION" }
+          Write-Host "Version guard OK: $env:VERSION"
+
       - name: Restore, build, and run regression checks
         shell: pwsh
         run: |
@@ -41,30 +53,88 @@ jobs:
           dotnet run --project tests/PartDrop.SmokeTests/PartDrop.SmokeTests.csproj --configuration Release --no-build
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Package Windows x64 app
+      - name: Publish Windows x64 app
         shell: pwsh
         run: |
-          $publish = Join-Path $env:RUNNER_TEMP 'PartDrop-publish'
-          New-Item -ItemType Directory -Force -Path $publish | Out-Null
-          dotnet publish src/PartDrop/PartDrop.csproj --configuration Release --runtime win-x64 --self-contained true --output $publish -p:Version=$env:VERSION
+          dotnet publish src/PartDrop/PartDrop.csproj --configuration Release --runtime win-x64 --self-contained true --output publish -p:Version=$env:VERSION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item README.md $publish
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $archive = "dist/PartDrop-$env:VERSION-win-x64.zip"
-          Compress-Archive -Path (Join-Path $publish '*') -DestinationPath $archive -CompressionLevel Optimal
-          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $(Split-Path $archive -Leaf)" | Set-Content "${archive}.sha256" -Encoding ascii
-          @(
-            "PartDrop $env:VERSION for Windows 11 x64.",
-            "Unzip the package and run PartDrop.exe.",
-            "The app reads .pptx files locally and never changes the source."
-          ) | Set-Content dist/release-notes.md -Encoding utf8
+          Copy-Item LICENSE publish
+          Copy-Item README.md publish
 
-      - name: Publish GitHub release
+      - name: Package installer (NSIS)
         shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $makensis = (Get-Command makensis.exe -ErrorAction SilentlyContinue).Source
+          if (-not $makensis) {
+            $candidate = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+            if (Test-Path $candidate) { $makensis = $candidate }
+          }
+          if (-not $makensis) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          }
+          if (-not (Test-Path $makensis)) { throw "makensis.exe not found" }
+          $setup = Join-Path $PWD "dist/PartDrop-v$env:VERSION-x64-Setup.exe"
+          $payload = Join-Path $PWD "publish"
+          & $makensis "/DVERSION=$env:VERSION" "/DPAYLOAD_DIR=$payload" "/DOUTFILE=$setup" "installer/PartDrop.nsi"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem dist | Select-Object Name, Length
+
+      - name: Package portable (PortableApps.com)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist/payload" | Out-Null
+          Copy-Item publish/* "dist/payload/" -Recurse -Force
+          & "packaging/build-paf.ps1" -PayloadDir "dist/payload" -Version $env:VERSION -OutputDir "dist"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem dist | Select-Object Name, Length
+
+      - name: Write SHA256SUMS.txt and verify the asset set
+        shell: pwsh
+        run: |
+          $assets = @(
+            "PartDrop-v$env:VERSION-x64-Setup.exe",
+            "PartDropPortable_$env:VERSION.paf.exe"
+          )
+          $missing = @($assets | Where-Object { -not (Test-Path "dist/$_") })
+          if ($missing.Count) { throw "Release assets missing: $($missing -join ', ')" }
+          $lines = foreach ($name in $assets) {
+            $hash = (Get-FileHash "dist/$name" -Algorithm SHA256).Hash.ToLower()
+            "$hash  $name"
+          }
+          $lines | Set-Content "dist/SHA256SUMS.txt" -Encoding ascii
+          Get-Content "dist/SHA256SUMS.txt"
+
+      - name: Extract release notes from CHANGELOG
+        shell: pwsh
+        run: |
+          $lines = Get-Content CHANGELOG.md
+          $start = -1; $end = $lines.Count
+          for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match "^## $([regex]::Escape($env:VERSION))$") { $start = $i + 1 }
+            elseif ($start -ge 0 -and $lines[$i] -match "^## ") { $end = $i; break }
+          }
+          if ($start -lt 0) { throw "No CHANGELOG section for $env:VERSION" }
+          ($lines[$start..($end - 1)] -join "`n").Trim() | Out-File -Encoding utf8 dist/release-notes.md
+
+      - name: Create or update the GitHub release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $archive = "dist/PartDrop-$env:VERSION-win-x64.zip"
-          gh release create $env:GITHUB_REF_NAME $archive "${archive}.sha256" --title "PartDrop $env:VERSION" --notes-file dist/release-notes.md
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          TAG="${{ github.ref_name }}"
+          VER="${TAG#v}"
+          SETUP="dist/PartDrop-v${VER}-x64-Setup.exe"
+          PAF="dist/PartDropPortable_${VER}.paf.exe"
+          SUMS="dist/SHA256SUMS.txt"
+          for f in "$SETUP" "$PAF" "$SUMS"; do
+            [ -f "$f" ] || { echo "Missing asset: $f"; exit 1; }
+          done
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "PartDrop $TAG" --notes-file dist/release-notes.md
+            gh release upload "$TAG" "$SETUP" "$PAF" "$SUMS" --clobber
+          else
+            gh release create "$TAG" "$SETUP" "$PAF" "$SUMS" --title "PartDrop $TAG" --notes-file dist/release-notes.md
+          fi
