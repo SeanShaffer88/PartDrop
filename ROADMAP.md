@@ -8,6 +8,8 @@ Version 0.2.0 moved the app to .NET 8, a long-term support release. It added uni
 
 Version 0.2.1 changed the release shape. Each release now ships a Setup installer and a PortableApps.com portable package with SHA256SUMS.txt. The plain ZIP file is gone.
 
+Version 0.2.2 fixes the portable package build. The 0.2.1 portable package did not ship. The release shape did not change.
+
 ## Next checks and formats
 
 - Make PowerPoint photos easy to browse in groups by slide, including photos used on several slides. Verify drag out to Explorer and an editor, plus keyboard save. Each exported photo must match the original bytes.

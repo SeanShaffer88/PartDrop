@@ -15,7 +15,7 @@
 #
 # Usage:
 #   pwsh -File packaging/build-paf.ps1 -PayloadDir dist/payload `
-#       -Version 0.2.1 [-OutputDir dist]
+#       -Version 0.2.2 [-OutputDir dist]
 #
 # -Version stamps the staged appinfo.ini (DisplayVersion = the
 # version, PackageVersion = the version padded to 4 parts), so the
@@ -112,6 +112,20 @@ try {
     New-Item -ItemType Directory -Force $appDir | Out-Null
     Copy-Item (Join-Path $payloadPath "*") $appDir -Recurse -Force
 
+    # Keep a banner copy OUTSIDE the package tree and pass it to the
+    # shared build with -Banner. The installer wizard deletes
+    # tree-side bitmaps before it compiles (DevTools portableapps
+    # docs/21 trap 1, docs/24 class 1), so the shared build's in-tree
+    # default banner path no longer exists when its read-back check
+    # hashes the source banner, and the check fails on a good build.
+    # The out-of-tree copy survives the build, so the read-back can
+    # compare the compiled banner against it. The in-tree copy stays:
+    # the preflight expects the tree to carry it.
+    $bannerInTree = Join-Path $tree "Other\Source\PortableApps.comInstaller.bmp"
+    if (-not (Test-Path $bannerInTree)) { throw "Custom banner missing from the package tree: $bannerInTree" }
+    $bannerCopy = Join-Path $stage "PortableApps.comInstaller.bmp"
+    Copy-Item $bannerInTree $bannerCopy -Force
+
     # Stamp the staged appinfo.ini with the release version.
     $appinfo = Join-Path $tree "App\AppInfo\appinfo.ini"
     $text = Get-Content -Raw $appinfo
@@ -125,7 +139,8 @@ try {
     if (-not $python) { throw "Python not found - the shared preflight needs it." }
 
     & (Join-Path $sharedDir "build-paf.ps1") -PackageDir $tree -InstallerDir $installerDir `
-        -LauncherGeneratorDir $launcherDir -SevenZip $sevenZip -Python $python
+        -LauncherGeneratorDir $launcherDir -SevenZip $sevenZip -Python $python `
+        -Banner $bannerCopy
     if ($LASTEXITCODE -ne 0) { throw "The shared PAF build failed (exit $LASTEXITCODE)" }
 
     $built = Join-Path $stage "PartDropPortable_$Version.paf.exe"
