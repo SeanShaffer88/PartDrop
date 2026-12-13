@@ -13,19 +13,22 @@ PartDrop is a Windows 11 x64 desktop app inspired by CtxDrop and File Juicer. It
 - Keep the source presentation unchanged. Parsing and export stay on your PC; PartDrop makes no network requests.
 - Ignore external relationships and never fetch linked images. Macro parts are rejected. PartDrop does not open the presentation in PowerPoint.
 
-PartDrop accepts supported image parts under ppt/media: PNG, JPEG, GIF, BMP, TIFF, EMF, WMF, and SVG. It skips other media types. Safety limits reject packages with more than 20,000 entries, images above 100 MB, or more than 1 GB of image data.
+PartDrop accepts supported image parts under ppt/media: PNG, JPEG, GIF, BMP, TIFF, EMF, WMF, and SVG. It skips other media types. Safety limits reject packages with more than 20,000 entries, images above 100 MB, or more than 1 GB of image data. A part that grows to more than 10 MB and expands to more than 100 times its stored size stops the inspection. Media parts with a parent path segment are skipped.
 
 ## Build and run
 
-Requirements: Windows 11 x64 and the .NET 10 SDK.
+Requirements: Windows 11 x64 and the .NET 8 SDK. PartDrop uses .NET 8, a long-term support release. The extraction code lives in a core library that does not need Windows. The app uses no .NET 10-only APIs, so .NET 8 covers the full feature set.
 
 From a terminal in this repository:
 
     dotnet build PartDrop.sln -c Release
     dotnet run --project src/PartDrop/PartDrop.csproj
+    dotnet test tests/PartDrop.Tests/PartDrop.Tests.csproj -c Release
     dotnet run --project tests/PartDrop.SmokeTests/PartDrop.SmokeTests.csproj -c Release
 
-The dependency-free regression checks cover slide mapping, unreferenced media, external-target handling, byte-exact save and drag payloads, SHA-256 verification, source immutability, and macro rejection. A Windows CI workflow builds the app and runs these checks. A version tag builds a self-contained Windows x64 ZIP, computes its SHA-256, and publishes a GitHub release.
+Unit tests cover extractor validation, safe export file names, and the package expansion guard. The dependency-free regression checks cover slide mapping, unreferenced media, external-target handling, byte-exact save and drag payloads, SHA-256 verification, source immutability, and macro rejection. CI checks format, builds with Roslyn analyzers on, and runs both test sets. A version tag builds a self-contained Windows x64 ZIP, computes its SHA-256, and publishes a GitHub release.
+
+See CONTRIBUTING.md to help with the project.
 
 ## Next formats
 

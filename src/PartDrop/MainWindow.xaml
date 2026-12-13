@@ -1,7 +1,7 @@
 <Window x:Class="PartDrop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:models="clr-namespace:PartDrop.Services"
+        xmlns:models="clr-namespace:PartDrop.Services;assembly=PartDrop.Core"
         Title="PartDrop" Icon="/Assets/app.ico" Width="1000" Height="720" MinWidth="760" MinHeight="560"
         Background="#F4F7FA" Foreground="#17324D" FontFamily="Segoe UI"
         AllowDrop="True" PreviewDragOver="Window_PreviewDragOver" Drop="Window_Drop"
