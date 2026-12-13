@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+- This release fixes the portable package build. The 0.2.1 portable package did not ship.
+- The build now keeps a copy of the installer banner outside the package tree. The installer tool deletes the banner inside the tree during the build. The final check can now read the copy and prove the banner is in the package.
+- The installer is `PartDrop-v0.2.2-x64-Setup.exe`. The portable package is `PartDropPortable_0.2.2.paf.exe`. `SHA256SUMS.txt` lists the hash of each file.
+- The app did not change in this release.
+
 ## 0.2.1
 
 - Each release now ships an installer and a portable package. The plain ZIP file is gone.
