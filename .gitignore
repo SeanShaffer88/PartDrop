@@ -5,3 +5,5 @@ obj/
 *.suo
 TestResults/
 dist/
+publish/
+packaging/.tools/

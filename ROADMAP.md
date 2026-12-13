@@ -6,6 +6,8 @@ Version 0.2.0 handles PowerPoint first. It shows which slides use each original 
 
 Version 0.2.0 moved the app to .NET 8, a long-term support release. It added unit tests, format and analyzer checks in CI, and a guard against parts that expand far beyond their stored size.
 
+Version 0.2.1 changed the release shape. Each release now ships a Setup installer and a PortableApps.com portable package with SHA256SUMS.txt. The plain ZIP file is gone.
+
 ## Next checks and formats
 
 - Make PowerPoint photos easy to browse in groups by slide, including photos used on several slides. Verify drag out to Explorer and an editor, plus keyboard save. Each exported photo must match the original bytes.
