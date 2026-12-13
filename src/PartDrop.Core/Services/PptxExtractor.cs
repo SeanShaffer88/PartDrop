@@ -26,8 +26,9 @@ public sealed record MediaImage(string PartPath, string FileName, string Extensi
     {
         get
         {
-            var stem = Path.GetFileNameWithoutExtension(FileName);
-            var safe = new string(stem.Select(character => char.IsLetterOrDigit(character) || character is '-' or '_' or '.' ? character : '_').Take(80).ToArray()).Trim('.', ' ');
+            var extensionIndex = FileName.LastIndexOf('.');
+            var rawStem = extensionIndex > 0 ? FileName[..extensionIndex] : FileName;
+            var safe = new string(rawStem.Select(character => char.IsLetterOrDigit(character) || character is '-' or '_' or '.' ? character : '_').Take(80).ToArray()).Trim('.', ' ');
             if (string.IsNullOrWhiteSpace(safe))
             {
                 safe = "image";
