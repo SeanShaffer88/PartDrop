@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+- Each release now ships an installer and a portable package. The plain ZIP file is gone.
+- The installer is `PartDrop-v0.2.1-x64-Setup.exe`. It installs for one user. It adds Start Menu and Desktop shortcuts and a full uninstaller.
+- The portable package is `PartDropPortable_0.2.1.paf.exe`. It uses the PortableApps.com Format. It needs no install.
+- `SHA256SUMS.txt` lists the hash of each file.
+- The app did not change in this release.
+
 ## 0.2.0
 
 - The app now uses .NET 8. .NET 8 is a long-term support release.
