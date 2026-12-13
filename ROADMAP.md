@@ -2,7 +2,9 @@
 
 ## Available now
 
-Version 0.1.0 handles PowerPoint first. It shows which slides use each original embedded photo. Drag one photo out or use **Save selected**. The deck stays unchanged. Linked images are not fetched.
+Version 0.2.0 handles PowerPoint first. It shows which slides use each original embedded photo. Drag one photo out or use **Save selected**. The deck stays unchanged. Linked images are not fetched.
+
+Version 0.2.0 moved the app to .NET 8, a long-term support release. It added unit tests, format and analyzer checks in CI, and a guard against parts that expand far beyond their stored size.
 
 ## Next checks and formats
 

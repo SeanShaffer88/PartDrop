@@ -12,6 +12,12 @@ public sealed record PptxInspection(string FilePath, int SlideCount, IReadOnlyLi
 
 public sealed record MediaImage(string PartPath, string FileName, string Extension, long Length, IReadOnlyList<int> SlideNumbers)
 {
+    private static readonly HashSet<string> ReservedNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+    };
+
     public string SlideSummary => SlideNumbers.Count == 0
         ? "Not on a slide"
         : string.Join(", ", SlideNumbers.Select(number => $"Slide {number}"));
@@ -20,14 +26,15 @@ public sealed record MediaImage(string PartPath, string FileName, string Extensi
     {
         get
         {
-            var stem = Path.GetFileNameWithoutExtension(FileName);
-            var safe = new string(stem.Select(character => char.IsLetterOrDigit(character) || character is '-' or '_' or '.' ? character : '_').Take(80).ToArray()).Trim('.', ' ');
+            var extensionIndex = FileName.LastIndexOf('.');
+            var rawStem = extensionIndex > 0 ? FileName[..extensionIndex] : FileName;
+            var safe = new string(rawStem.Select(character => char.IsLetterOrDigit(character) || character is '-' or '_' or '.' ? character : '_').Take(80).ToArray()).Trim('.', ' ');
             if (string.IsNullOrWhiteSpace(safe))
             {
                 safe = "image";
             }
 
-            if (new[] { "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9" }.Contains(safe, StringComparer.OrdinalIgnoreCase))
+            if (ReservedNames.Contains(safe))
             {
                 safe = "_" + safe;
             }
@@ -51,6 +58,8 @@ public static class PptxExtractor
     private const int MaxArchiveEntries = 20_000;
     private const long MaxImageBytes = 100L * 1024 * 1024;
     private const long MaxTotalImageBytes = 1024L * 1024 * 1024;
+    private const long MaxCompressionRatio = 100;
+    private const long CompressionRatioGuardThresholdBytes = 10L * 1024 * 1024;
     private static readonly Regex SlidePartPattern = new(@"^ppt/slides/slide(?<index>\d+)\.xml$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -78,6 +87,11 @@ public static class PptxExtractor
             throw new InvalidDataException("This presentation has too many package parts to inspect safely.");
         }
 
+        foreach (var entry in archive.Entries)
+        {
+            EnsureEntryIsNotCompressionBomb(entry);
+        }
+
         var entries = archive.Entries.ToDictionary(entry => entry.FullName, StringComparer.OrdinalIgnoreCase);
         if (entries.Keys.Any(name => name.StartsWith("ppt/vba", StringComparison.OrdinalIgnoreCase)))
         {
@@ -95,6 +109,11 @@ public static class PptxExtractor
         {
             if (!entry.FullName.StartsWith("ppt/media/", StringComparison.OrdinalIgnoreCase) ||
                 !ImageExtensions.Contains(Path.GetExtension(entry.FullName)))
+            {
+                continue;
+            }
+
+            if (entry.FullName.Split('/').Contains(".."))
             {
                 continue;
             }
@@ -233,6 +252,8 @@ public static class PptxExtractor
             throw new InvalidDataException("The embedded image changed or is no longer available. Inspect the presentation again.");
         }
 
+        EnsureEntryIsNotCompressionBomb(entry);
+
         using var source = entry.Open();
         using var buffer = new MemoryStream((int)entry.Length);
         source.CopyTo(buffer);
@@ -244,7 +265,20 @@ public static class PptxExtractor
         return buffer.ToArray();
     }
 
-    private static List<(string PartPath, int Number)> GetSlides(ZipArchive archive, IReadOnlyDictionary<string, ZipArchiveEntry> entries)
+    private static void EnsureEntryIsNotCompressionBomb(ZipArchiveEntry entry)
+    {
+        if (entry.Length <= CompressionRatioGuardThresholdBytes || entry.CompressedLength <= 0)
+        {
+            return;
+        }
+
+        if (entry.Length / (double)entry.CompressedLength > MaxCompressionRatio)
+        {
+            throw new InvalidDataException("A package part expands far beyond its stored size. PartDrop stopped for safety.");
+        }
+    }
+
+    private static List<(string PartPath, int Number)> GetSlides(ZipArchive archive, Dictionary<string, ZipArchiveEntry> entries)
     {
         var fallback = entries.Keys
             .Select(path => (Path: path, Match: SlidePartPattern.Match(path)))
@@ -297,7 +331,7 @@ public static class PptxExtractor
         return $"{partPath[..separator]}/_rels/{partPath[(separator + 1)..]}.rels";
     }
 
-    private static IReadOnlyList<Relationship> ReadRelationships(ZipArchiveEntry entry)
+    private static Relationship[] ReadRelationships(ZipArchiveEntry entry)
     {
         return LoadXml(entry).Descendants()
             .Where(element => element.Name.LocalName == "Relationship")
