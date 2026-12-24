@@ -1,0 +1,15 @@
+# PartDrop — Guida rapida
+
+[English](../../README.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · Italiano · [Português (Brasil)](README.pt-BR.md) · [Polski](README.pl.md) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md)
+
+Installa PartDrop o estrai l’edizione PortableApps. Apri un PPTX, seleziona un’immagine incorporata in base alla diapositiva e trascinala o usa Save selected. L’esportazione conserva i byte e verifica SHA-256 senza modificare la presentazione. Le immagini collegate non vengono scaricate, le macro sono rifiutate; email e tracce video non ancora supportate.
+
+[Windows Setup](https://github.com/SeanShaffer88/PartDrop/releases/download/v0.2.2/PartDrop-v0.2.2-x64-Setup.exe) · [PortableApps](https://github.com/SeanShaffer88/PartDrop/releases/download/v0.2.2/PartDropPortable_0.2.2.paf.exe) · [SHA-256](https://github.com/SeanShaffer88/PartDrop/releases/download/v0.2.2/SHA256SUMS.txt)
+
+- [Download e note di rilascio v0.2.2](https://github.com/SeanShaffer88/PartDrop/releases/tag/v0.2.2)
+- [Documentazione in inglese](../../README.md#install)
+- [Registro delle modifiche](../../CHANGELOG.md)
+
+Questa breve guida è stata tradotta con assistenza automatica ed è in attesa di revisione da parte di madrelingua. Ciò non implica una traduzione dell’interfaccia. La guida inglese rimane il riferimento per comandi, requisiti e limitazioni.
+
+<sub>English source snapshot: 4cba043e9d22; v0.2.2.</sub>
