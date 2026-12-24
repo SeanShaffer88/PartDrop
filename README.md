@@ -1,4 +1,17 @@
-# PartDrop
+<div align="center">
+
+<img src="packaging/paf/PartDropPortable/App/AppInfo/appicon_128.png" width="96" alt="PartDrop app icon">
+<h1>PartDrop</h1>
+<p><strong>Find and extract embedded PowerPoint images without changing their bytes.</strong></p>
+<p><a href="https://github.com/SeanShaffer88/PartDrop/releases/download/v0.2.2/PartDrop-v0.2.2-x64-Setup.exe">Windows Setup</a> · <a href="https://github.com/SeanShaffer88/PartDrop/releases/download/v0.2.2/PartDropPortable_0.2.2.paf.exe">PortableApps</a> · <a href="https://github.com/SeanShaffer88/PartDrop/releases/download/v0.2.2/SHA256SUMS.txt">SHA-256</a> · <a href="https://github.com/SeanShaffer88/PartDrop/releases/tag/v0.2.2">Release notes v0.2.2</a> · <a href="#install">Quick start</a> · <a href="CHANGELOG.md">Changelog</a></p>
+<p><a href="https://github.com/SeanShaffer88/PartDrop/releases/tag/v0.2.2"><img src="https://img.shields.io/github/v/release/SeanShaffer88/PartDrop" alt="Latest release"></a>
+<a href="#install"><img src="https://img.shields.io/badge/platform-Windows%2011%20x64-555555" alt="Supported target"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/SeanShaffer88/PartDrop" alt="MIT license"></a>
+<a href="https://github.com/SeanShaffer88/PartDrop/releases"><img src="https://img.shields.io/github/downloads/SeanShaffer88/PartDrop/total?label=asset%20downloads" alt="Release asset downloads"></a>
+<a href="https://github.com/SeanShaffer88/PartDrop/actions/workflows/ci.yml"><img src="https://github.com/SeanShaffer88/PartDrop/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main"></a></p>
+<p>Quick guides: <a href="#install">English</a> · <a href="docs/i18n/README.es.md">Español</a> · <a href="docs/i18n/README.fr.md">Français</a> · <a href="docs/i18n/README.de.md">Deutsch</a> · <a href="docs/i18n/README.it.md">Italiano</a> · <a href="docs/i18n/README.pt-BR.md">Português (Brasil)</a> · <a href="docs/i18n/README.pl.md">Polski</a> · <a href="docs/i18n/README.ja.md">日本語</a> · <a href="docs/i18n/README.zh-Hans.md">简体中文</a></p>
+<p><sub>Localized quick guides are machine-assisted and pending native-language review; they do not imply app-interface localization.</sub></p>
+</div>
 
 Drop a file. Find one useful piece. Drag out the original bytes.
 
